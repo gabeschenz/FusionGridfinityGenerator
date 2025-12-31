@@ -28,6 +28,15 @@ BIN_SCOOP_MAX_RADIUS = 2.5
 BASEPLATE_EXTRA_HEIGHT = 0.64
 BASEPLATE_BIN_Z_CLEARANCE = 0.05
 
+# Baseplate clip connector constants
+BASEPLATE_CLIP_RECESS_WIDTH = 0.20  # Width of the thinned edge section (2.0mm for clearance)
+BASEPLATE_CLIP_RECESS_LENGTH = 1.0  # Length of each clip recess along edge (10mm)
+BASEPLATE_CLIP_RECESS_DEPTH = 0.32  # Depth of recess from top (3.2mm)
+BASEPLATE_CLIP_INNER_GAP = 0.21  # Inner gap of U-clip (2.1mm)
+BASEPLATE_CLIP_WALL_THICKNESS = 0.11  # Wall thickness of U-clip (1.1mm)
+BASEPLATE_CLIP_HEIGHT = 0.32  # Total height of U-clip (3.2mm)
+BASEPLATE_CLIP_LENGTH = 1.0  # Length of U-clip piece (10mm)
+
 DIMENSION_DEFAULT_WIDTH_UNIT = 4.2
 DIMENSION_DEFAULT_HEIGHT_UNIT = 0.7
 DIMENSION_SCREW_HOLES_OFFSET = 0.8

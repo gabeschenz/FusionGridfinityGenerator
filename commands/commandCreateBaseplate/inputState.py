@@ -30,3 +30,6 @@ class InputState:
 
     hasConnectionHoles: bool
     connectionHoleSize: float
+
+    hasClipRecesses: bool
+    generateClipPieces: bool

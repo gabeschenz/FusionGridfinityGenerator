@@ -87,6 +87,9 @@ BASEPLATE_BIN_Z_CLEARANCE_INPUT = 'bin_z_clearance'
 BASEPLATE_HAS_CONNECTION_HOLE_INPUT = 'has_connection_hole'
 BASEPLATE_CONNECTION_HOLE_DIAMETER_INPUT = 'connection_hole_diameter'
 
+BASEPLATE_HAS_CLIP_RECESSES_INPUT = 'has_clip_recesses'
+BASEPLATE_GENERATE_CLIP_PIECES_INPUT = 'generate_clip_pieces'
+
 INPUT_CHANGES_SAVE_DEFAULTS = 'input_changes_buttons_save_new_defaults'
 INPUT_CHANGES_RESET_TO_DEFAULTS = 'input_changes_button_reset_to_defaults'
 INPUT_CHANGES_RESET_TO_FACTORY = 'input_changes_button_factory_reset'
@@ -304,7 +307,15 @@ def command_created(args: adsk.core.CommandCreatedEventArgs):
     connectionHoleSizeInput.maximumValue = 0.5
     connectionHoleSizeInput.isMaximumInclusive = True
     uiState.registerCommandInput(connectionHoleSizeInput)
-    
+
+    generateClipRecessesInput = advancedPlateSizeGroup.children.addBoolValueInput(BASEPLATE_HAS_CLIP_RECESSES_INPUT, 'Add clip recesses',  True, '', uiState.getState(BASEPLATE_HAS_CLIP_RECESSES_INPUT))
+    generateClipRecessesInput.tooltip = "Add thinned sections along edges for U-clip connectors to attach baseplates together"
+    uiState.registerCommandInput(generateClipRecessesInput)
+
+    generateClipPiecesInput = advancedPlateSizeGroup.children.addBoolValueInput(BASEPLATE_GENERATE_CLIP_PIECES_INPUT, 'Generate U-clip connector pieces',  True, '', uiState.getState(BASEPLATE_GENERATE_CLIP_PIECES_INPUT))
+    generateClipPiecesInput.tooltip = "Create separate U-shaped clip pieces to connect baseplates together"
+    uiState.registerCommandInput(generateClipPiecesInput)
+
     inputChangesGroup = inputs.addGroupCommandInput(INPUT_CHANGES_GROUP, 'Inputs')
     inputChangesGroup.isExpanded = uiState.getState(INPUT_CHANGES_GROUP)
     uiState.registerCommandInput(inputChangesGroup)
@@ -452,6 +463,8 @@ def generateBaseplate(args: adsk.core.CommandEventArgs):
         baseplateGeneratorInput.binZClearance = inputsState.verticalClearance
         baseplateGeneratorInput.hasConnectionHoles = inputsState.hasConnectionHoles
         baseplateGeneratorInput.connectionScrewHolesDiameter = inputsState.connectionHoleSize
+        baseplateGeneratorInput.hasClipRecesses = inputsState.hasClipRecesses
+        baseplateGeneratorInput.generateClipPieces = inputsState.generateClipPieces
         baseplateGeneratorInput.cornerFilletRadius = const.BIN_CORNER_FILLET_RADIUS
 
         baseplateBody = createGridfinityBaseplate(baseplateGeneratorInput, gridfinityBaseplateComponent)
@@ -510,6 +523,8 @@ def initUiState():
     uiState.initValue(BASEPLATE_BIN_Z_CLEARANCE_INPUT, const.BASEPLATE_BIN_Z_CLEARANCE, adsk.core.ValueCommandInput.classType())
     uiState.initValue(BASEPLATE_HAS_CONNECTION_HOLE_INPUT, False, adsk.core.BoolValueCommandInput.classType())
     uiState.initValue(BASEPLATE_CONNECTION_HOLE_DIAMETER_INPUT, const.DIMENSION_PLATE_CONNECTION_SCREW_HOLE_DIAMETER, adsk.core.ValueCommandInput.classType())
+    uiState.initValue(BASEPLATE_HAS_CLIP_RECESSES_INPUT, False, adsk.core.BoolValueCommandInput.classType())
+    uiState.initValue(BASEPLATE_GENERATE_CLIP_PIECES_INPUT, False, adsk.core.BoolValueCommandInput.classType())
     uiState.initValue(SHOW_PREVIEW_INPUT, False, adsk.core.BoolValueCommandInput.classType())
 
     recordedDefaults = configUtils.readJsonConfig(UI_INPUT_DEFAULTS_CONFIG_PATH)
@@ -558,4 +573,6 @@ def getInputsState():
         uiState.getState(BASEPLATE_BIN_Z_CLEARANCE_INPUT),
         uiState.getState(BASEPLATE_HAS_CONNECTION_HOLE_INPUT),
         uiState.getState(BASEPLATE_CONNECTION_HOLE_DIAMETER_INPUT),
+        uiState.getState(BASEPLATE_HAS_CLIP_RECESSES_INPUT),
+        uiState.getState(BASEPLATE_GENERATE_CLIP_PIECES_INPUT),
     )

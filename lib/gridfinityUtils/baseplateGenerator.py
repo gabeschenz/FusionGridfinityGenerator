@@ -368,6 +368,10 @@ def createGridfinityBaseplate(input: BaseplateGeneratorInput, targetComponent: a
 
         cuttingTools = cuttingTools + list(mirrorConnectionHolesYZ.bodies) + list(mirrorConnectionHolesXZ.bodies) + connectionHoleYToolList + connectionHoleXToolList
 
+    # Add clip recesses if enabled
+    if input.hasClipRecesses:
+        clipRecessTools = createClipRecesses(input, targetComponent)
+        cuttingTools = cuttingTools + clipRecessTools
 
     # cut everything
     toolBodies = commonUtils.objectCollectionFromList(cuttingTools)
@@ -377,6 +381,30 @@ def createGridfinityBaseplate(input: BaseplateGeneratorInput, targetComponent: a
         targetComponent,
     )
     finalCut.name = "Final baseplate cut"
+
+    # Generate U-clip connector pieces if requested
+    if input.generateClipPieces:
+        # Calculate how many clips are needed (total perimeter in base units)
+        totalClipsNeeded = 2 * (int(input.baseplateWidth) + int(input.baseplateLength))
+        clipSpacing = input.clipInnerGap + 2 * input.clipWallThickness + 0.5  # Space between clips
+
+        for i in range(totalClipsNeeded):
+            clipBody = createUClipConnector(input, targetComponent)
+            # Position clips in a grid for easy access
+            row = i // 10
+            col = i % 10
+            offsetX = col * clipSpacing
+            offsetY = row * (input.clipLength + 0.5) + baseplateTrueLength + 1.0
+
+            # Move the clip to its position
+            moveFeatures = targetComponent.features.moveFeatures
+            moveInput = moveFeatures.createInput2(commonUtils.objectCollectionFromList(list(clipBody.bodies)))
+            transform = adsk.core.Matrix3D.create()
+            transform.translation = adsk.core.Vector3D.create(offsetX, offsetY, 0)
+            moveInput.defineAsTransform(transform)
+            moveFeatures.add(moveInput)
+
+            clipBody.bodies.item(0).name = f"U-clip connector {i + 1}"
 
     return binInterfaceBody
 
@@ -392,7 +420,7 @@ def createConnectionHoleTool(connectionHoleFace: adsk.fusion.BRepFace, diameter:
     line1.isConstruction = True
     constraints.addMidPoint(line1.startSketchPoint, sketchHorizontalEdge1)
     constraints.addMidPoint(line1.endSketchPoint, sketchHorizontalEdge2)
-    
+
     circle = sketchCurves.sketchCircles.addByCenterRadius(
         connectionHoleSketch.originPoint.geometry,
         diameter
@@ -408,3 +436,170 @@ def createConnectionHoleTool(connectionHoleFace: adsk.fusion.BRepFace, diameter:
         targetComponent,
     )
     return connectionHoleTool
+
+def createClipRecessCuttingTool(centerPoint: adsk.core.Point3D, recessWidth: float, recessLength: float, recessDepth: float, isVertical: bool, targetComponent: adsk.fusion.Component):
+    """Create a cutting tool for a clip recess.
+
+    Args:
+        centerPoint: Center point of the recess
+        recessWidth: Width of the thinned section (perpendicular to edge)
+        recessLength: Length along the edge
+        recessDepth: Depth from top
+        isVertical: True if recess runs along Y-axis, False if along X-axis
+        targetComponent: Target component
+    """
+    # Create sketch on XY plane at the top
+    sketch: adsk.fusion.Sketch = targetComponent.sketches.add(targetComponent.xYConstructionPlane)
+    sketch.name = "clip recess cutting tool"
+
+    # Create rectangle for the recess
+    halfLength = recessLength / 2
+    halfWidth = recessWidth / 2
+
+    if isVertical:
+        # Recess runs along Y-axis (on left/right edges)
+        corner1 = adsk.core.Point3D.create(centerPoint.x - halfWidth, centerPoint.y - halfLength, 0)
+        corner2 = adsk.core.Point3D.create(centerPoint.x + halfWidth, centerPoint.y + halfLength, 0)
+    else:
+        # Recess runs along X-axis (on top/bottom edges)
+        corner1 = adsk.core.Point3D.create(centerPoint.x - halfLength, centerPoint.y - halfWidth, 0)
+        corner2 = adsk.core.Point3D.create(centerPoint.x + halfLength, centerPoint.y + halfWidth, 0)
+
+    sketch.sketchCurves.sketchLines.addTwoPointRectangle(corner1, corner2)
+
+    # Extrude downward to create cutting tool
+    recessTool = extrudeUtils.simpleDistanceExtrude(
+        sketch.profiles.item(0),
+        adsk.fusion.FeatureOperations.NewBodyFeatureOperation,
+        recessDepth,
+        adsk.fusion.ExtentDirections.NegativeExtentDirection,
+        [],
+        targetComponent,
+    )
+
+    return recessTool
+
+def createClipRecesses(input: BaseplateGeneratorInput, targetComponent: adsk.fusion.Component):
+    """Create clip recesses along all edges of the baseplate.
+
+    Returns a list of cutting tool bodies.
+    """
+    cuttingTools = []
+
+    # Calculate baseplate dimensions
+    baseplateTrueWidth = input.baseplateWidth * input.baseWidth - input.xyClearance * 2
+    baseplateTrueLength = input.baseplateLength * input.baseLength - input.xyClearance * 2
+
+    # Create recesses along left edge (X = 0, runs along Y-axis)
+    for i in range(int(input.baseplateLength)):
+        centerY = (i + 0.5) * input.baseLength - input.xyClearance
+        centerPoint = adsk.core.Point3D.create(0, centerY, 0)
+        recessTool = createClipRecessCuttingTool(
+            centerPoint,
+            input.clipRecessWidth,
+            input.clipRecessLength,
+            input.clipRecessDepth,
+            True,  # Vertical
+            targetComponent
+        )
+        cuttingTools.extend(list(recessTool.bodies))
+
+    # Create recesses along right edge (X = baseplateTrueWidth, runs along Y-axis)
+    for i in range(int(input.baseplateLength)):
+        centerY = (i + 0.5) * input.baseLength - input.xyClearance
+        centerPoint = adsk.core.Point3D.create(baseplateTrueWidth, centerY, 0)
+        recessTool = createClipRecessCuttingTool(
+            centerPoint,
+            input.clipRecessWidth,
+            input.clipRecessLength,
+            input.clipRecessDepth,
+            True,  # Vertical
+            targetComponent
+        )
+        cuttingTools.extend(list(recessTool.bodies))
+
+    # Create recesses along bottom edge (Y = 0, runs along X-axis)
+    for i in range(int(input.baseplateWidth)):
+        centerX = (i + 0.5) * input.baseWidth - input.xyClearance
+        centerPoint = adsk.core.Point3D.create(centerX, 0, 0)
+        recessTool = createClipRecessCuttingTool(
+            centerPoint,
+            input.clipRecessWidth,
+            input.clipRecessLength,
+            input.clipRecessDepth,
+            False,  # Horizontal
+            targetComponent
+        )
+        cuttingTools.extend(list(recessTool.bodies))
+
+    # Create recesses along top edge (Y = baseplateTrueLength, runs along X-axis)
+    for i in range(int(input.baseplateWidth)):
+        centerX = (i + 0.5) * input.baseWidth - input.xyClearance
+        centerPoint = adsk.core.Point3D.create(centerX, baseplateTrueLength, 0)
+        recessTool = createClipRecessCuttingTool(
+            centerPoint,
+            input.clipRecessWidth,
+            input.clipRecessLength,
+            input.clipRecessDepth,
+            False,  # Horizontal
+            targetComponent
+        )
+        cuttingTools.extend(list(recessTool.bodies))
+
+    return cuttingTools
+
+def createUClipConnector(input: BaseplateGeneratorInput, targetComponent: adsk.fusion.Component):
+    """Create a U-shaped clip connector piece based on the 3MF file geometry."""
+    # Create sketch on XY plane
+    sketch: adsk.fusion.Sketch = targetComponent.sketches.add(targetComponent.xYConstructionPlane)
+    sketch.name = "U-clip profile"
+
+    # U-clip dimensions from the 3MF analysis
+    innerGap = input.clipInnerGap  # 2.1mm
+    wallThickness = input.clipWallThickness  # 1.1mm
+    outerWidth = innerGap + 2 * wallThickness  # 4.3mm
+    innerWidth = innerGap / 2  # 1.05mm
+
+    # Heights from the 3MF
+    bottomZ = -input.clipHeight / 2  # -1.6mm
+    topZ = input.clipHeight / 2  # 1.6mm
+    innerTopZ = 0.10  # Inner edges go to 0.10
+    outerTopZ = 0.19  # Outer edges go to 0.19
+    armTopZ = topZ  # Arms go to full height
+    armInnerX = innerGap / 2  # 0.74mm
+
+    lines = sketch.sketchCurves.sketchLines
+
+    # Draw the U-shaped profile (looking from the side, along the length)
+    # Start from bottom left outer corner
+    p1 = adsk.core.Point3D.create(-outerWidth / 2, 0, bottomZ)
+    p2 = adsk.core.Point3D.create(-outerWidth / 2, 0, outerTopZ)
+    p3 = adsk.core.Point3D.create(-innerWidth, 0, innerTopZ)
+    p4 = adsk.core.Point3D.create(-armInnerX, 0, armTopZ)
+    p5 = adsk.core.Point3D.create(armInnerX, 0, armTopZ)
+    p6 = adsk.core.Point3D.create(innerWidth, 0, innerTopZ)
+    p7 = adsk.core.Point3D.create(outerWidth / 2, 0, outerTopZ)
+    p8 = adsk.core.Point3D.create(outerWidth / 2, 0, bottomZ)
+    p9 = adsk.core.Point3D.create(-outerWidth / 2, 0, bottomZ)
+
+    # Draw the profile
+    lines.addByTwoPoints(p1, p2)
+    lines.addByTwoPoints(p2, p3)
+    lines.addByTwoPoints(p3, p4)
+    lines.addByTwoPoints(p4, p5)
+    lines.addByTwoPoints(p5, p6)
+    lines.addByTwoPoints(p6, p7)
+    lines.addByTwoPoints(p7, p8)
+    lines.addByTwoPoints(p8, p9)
+
+    # Extrude the profile along Y-axis to create the clip
+    clipBody = extrudeUtils.simpleDistanceExtrude(
+        sketch.profiles.item(0),
+        adsk.fusion.FeatureOperations.NewBodyFeatureOperation,
+        input.clipLength,
+        adsk.fusion.ExtentDirections.SymmetricExtentDirection,
+        [],
+        targetComponent,
+    )
+
+    return clipBody

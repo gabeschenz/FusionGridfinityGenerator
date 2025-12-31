@@ -16,6 +16,15 @@ class BaseplateGeneratorInput():
         self.binZClearance = const.BASEPLATE_BIN_Z_CLEARANCE
         self.connectionScrewHolesDiameter = const.DIMENSION_PLATE_CONNECTION_SCREW_HOLE_DIAMETER
         self.cornerFilletRadius = const.BIN_CORNER_FILLET_RADIUS
+        self.hasClipRecesses = False
+        self.generateClipPieces = False
+        self.clipRecessWidth = const.BASEPLATE_CLIP_RECESS_WIDTH
+        self.clipRecessLength = const.BASEPLATE_CLIP_RECESS_LENGTH
+        self.clipRecessDepth = const.BASEPLATE_CLIP_RECESS_DEPTH
+        self.clipInnerGap = const.BASEPLATE_CLIP_INNER_GAP
+        self.clipWallThickness = const.BASEPLATE_CLIP_WALL_THICKNESS
+        self.clipHeight = const.BASEPLATE_CLIP_HEIGHT
+        self.clipLength = const.BASEPLATE_CLIP_LENGTH
 
     @property
     def baseWidth(self) -> float:
@@ -200,3 +209,75 @@ class BaseplateGeneratorInput():
     @magnetCutoutsDepth.setter
     def magnetCutoutsDepth(self, value: float):
         self._magnetCutoutsDepth = value
+
+    @property
+    def hasClipRecesses(self) -> bool:
+        return self._hasClipRecesses
+
+    @hasClipRecesses.setter
+    def hasClipRecesses(self, value: bool):
+        self._hasClipRecesses = value
+
+    @property
+    def generateClipPieces(self) -> bool:
+        return self._generateClipPieces
+
+    @generateClipPieces.setter
+    def generateClipPieces(self, value: bool):
+        self._generateClipPieces = value
+
+    @property
+    def clipRecessWidth(self) -> float:
+        return self._clipRecessWidth
+
+    @clipRecessWidth.setter
+    def clipRecessWidth(self, value: float):
+        self._clipRecessWidth = value
+
+    @property
+    def clipRecessLength(self) -> float:
+        return self._clipRecessLength
+
+    @clipRecessLength.setter
+    def clipRecessLength(self, value: float):
+        self._clipRecessLength = value
+
+    @property
+    def clipRecessDepth(self) -> float:
+        return self._clipRecessDepth
+
+    @clipRecessDepth.setter
+    def clipRecessDepth(self, value: float):
+        self._clipRecessDepth = value
+
+    @property
+    def clipInnerGap(self) -> float:
+        return self._clipInnerGap
+
+    @clipInnerGap.setter
+    def clipInnerGap(self, value: float):
+        self._clipInnerGap = value
+
+    @property
+    def clipWallThickness(self) -> float:
+        return self._clipWallThickness
+
+    @clipWallThickness.setter
+    def clipWallThickness(self, value: float):
+        self._clipWallThickness = value
+
+    @property
+    def clipHeight(self) -> float:
+        return self._clipHeight
+
+    @clipHeight.setter
+    def clipHeight(self, value: float):
+        self._clipHeight = value
+
+    @property
+    def clipLength(self) -> float:
+        return self._clipLength
+
+    @clipLength.setter
+    def clipLength(self, value: float):
+        self._clipLength = value
