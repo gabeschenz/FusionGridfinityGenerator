@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "SlashCommand(/beads:stats)",
+      "Bash(cat:*)",
+      "Bash(sqlite3:*)",
+      "SlashCommand(/beads:create:*)",
+      "Bash(bd create:*)",
+      "Bash(bd dep add:*)",
+      "Bash(bd close FusionGridfinityGenerator-3e9.1 \"Completed: UI checkboxes added to entry.py and state tracking in inputState.py\")",
+      "Bash(bd close:*)",
+      "Bash(bd show:*)",
+      "Bash(bd ready:*)",
+      "Bash(bd update:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(pkgutil --payload-files:*)",
+      "Bash(pkgutil:*)",
+      "Read(//private/tmp/GridfinityGenerator_extract/**)",
+      "Bash(gunzip:*)",
+      "Bash(cpio:*)",
+      "Bash(tree:*)",
+      "Read(//Users/gschenz/Library/**)",
+      "Bash(python3:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
